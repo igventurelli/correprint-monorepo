@@ -18,8 +18,8 @@ export function getExportSize(orientation: Orientation) {
 export function getPosterLayout(config: PosterConfig) {
   const { width, height } = getDocumentSize(config.orientation)
   const portrait = config.orientation === 'portrait'
-  const frame = config.frame === 'none' ? 0 : 42
-  const edge = frame + (portrait ? 34 : 38)
+  const frame = 0
+  const edge = portrait ? 34 : 38
   const mapHeight = portrait ? height*.68 : height*.62
   const profileGap = portrait ? 40 : 30
   const profileHeight = portrait ? 92 : 68

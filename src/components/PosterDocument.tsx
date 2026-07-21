@@ -18,18 +18,16 @@ function elevationPath(values:number[]|undefined,width:number,height:number){
 }
 
 export const PosterDocument=forwardRef<SVGSVGElement,{config:PosterConfig;activity:Activity;mapImage?:string}>(({config,activity,mapImage},ref)=>{
-  const layout=getPosterLayout(config),{width:w,height:h,portrait,frame,edge,map,profile,titleY,statsY,statsRowGap}=layout
+  const layout=getPosterLayout(config),{width:w,height:h,portrait,edge,map,profile,titleY,statsY,statsRowGap}=layout
   const selected=config.showLabels?config.labels.filter(key=>key!=='heartRate'||activity.heartRate):[]
   const font=config.font==='serif'?'Georgia, serif':config.font==='mono'?'Courier New, monospace':config.font==='helvetica'?'Helvetica Neue, Helvetica, Arial, sans-serif':'Arial, Helvetica, sans-serif'
-  const red=config.secondaryTextColor,ink=config.primaryTextColor,frameFill={wood:'#caa77b',white:'#f8f8f5',black:'#181818',none:'none'}[config.frame]
+  const red=config.secondaryTextColor,ink=config.primaryTextColor
   const title=config.title||activity.name||'Sua corrida'
   const subtitle=config.subtitle||[activity.location,activity.date].filter(Boolean).join(' · ')||'São Paulo · Brasil'
   const textX=w/2,textAnchor='middle'
   const profileShape=elevationPath(activity.elevationProfile,profile.width,profile.height)
   return <svg ref={ref} xmlns="http://www.w3.org/2000/svg" viewBox={`0 0 ${w} ${h}`} width={w} height={h} role="img" aria-label="Prévia do pôster CorrePrint">
-    <rect width={w} height={h} fill={frameFill}/>
-    {frame>0&&config.frame==='wood'&&<g opacity=".16" stroke="#5c3b22">{Array.from({length:12},(_,i)=><path key={i} d={`M0 ${i*h/12} Q${w*.45} ${i*h/12+18} ${w} ${i*h/12-5}`} fill="none" strokeWidth="2"/>)}</g>}
-    <rect x={frame} y={frame} width={w-frame*2} height={h-frame*2} fill={config.paperColor}/>
+    <rect width={w} height={h} fill={config.paperColor}/>
     <g transform={`translate(${map.x} ${map.y})`}>
       <rect width={map.width} height={map.height} fill="#f7f7f5"/>
       {mapImage?<image href={mapImage} width={map.width} height={map.height} preserveAspectRatio="xMidYMid slice"/>:<MapTexture style={config.mapStyle} color={config.mapColor} width={map.width} height={map.height}/>}
@@ -43,8 +41,6 @@ export const PosterDocument=forwardRef<SVGSVGElement,{config:PosterConfig;activi
       <text x={textX} y={titleY+31} textAnchor={textAnchor} fill={ink} fontSize="13" letterSpacing="2.2">{subtitle}</text>
       <line x1={edge+w*.18} x2={w-edge-w*.18} y1={titleY+49} y2={titleY+49} stroke={red} strokeWidth="1.5"/>
       {selected.length>0&&<g transform={`translate(${edge} ${statsY})`}>{selected.map((key,index)=>{const cols=Math.min(selected.length,4),row=Math.floor(index/cols),col=index%cols,cellW=(w-edge*2)/cols;return <g key={key} transform={`translate(${col*cellW} ${row*statsRowGap})`}><text x={cellW/2} textAnchor="middle" fill={red} fontSize={portrait?20:18} fontWeight="800" letterSpacing="1">{activityValue(activity,key)}</text><text x={cellW/2} y="19" textAnchor="middle" fill={ink} fontSize="8" letterSpacing="1.4">{labelNames[key]}</text></g>})}</g>}
-      <text x={frame+15} y={h/2} transform={`rotate(-90 ${frame+15} ${h/2})`} textAnchor="middle" fill={ink} fontSize="8" letterSpacing="2.6" opacity=".55">CORREPRINT · STRAVA</text>
-      <text x={w-frame-15} y={h/2} transform={`rotate(90 ${w-frame-15} ${h/2})`} textAnchor="middle" fill={ink} fontSize="8" letterSpacing="2.6" opacity=".55">FEITO PARA CORRER · FEITO PARA LEMBRAR</text>
     </g>
   </svg>
 })
