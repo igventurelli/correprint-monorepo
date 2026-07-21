@@ -1,6 +1,17 @@
 import React from 'react'
 import { ChevronDown, Link2, LogOut, RefreshCw } from 'lucide-react'
-import type { Activity, LabelKey, PosterConfig } from '../types'
+import type { Activity, LabelKey, PosterConfig, ThemeId } from '../types'
+
+const themes: { id: ThemeId; name: string; primary: string; secondary: string; background: string; map: string; route: string; mapStyle: PosterConfig['mapStyle']; tiles: string[] }[] = [
+  { id:'ranch', name:'The Ranch', primary:'#431b12', secondary:'#7b3928', background:'#e1c98f', map:'#d7bd7f', route:'#cf2d13', mapStyle:'minimal', tiles:['#f2e8b8','#d7bd7f','#431b12','#cf2d13'] },
+  { id:'classic', name:'The Classic', primary:'#1f075d', secondary:'#e95c24', background:'#f5dfb6', map:'#67acd1', route:'#e95c24', mapStyle:'streets', tiles:['#f5dfb6','#e95c24','#67acd1','#ffffff'] },
+  { id:'inklines', name:'Inklines', primary:'#090909', secondary:'#929292', background:'#ffffff', map:'#929292', route:'#090909', mapStyle:'minimal', tiles:['#eeeeee','#ffffff','#929292','#090909'] },
+  { id:'copper', name:'Copper Mine', primary:'#111111', secondary:'#ff3508', background:'#4b4b4b', map:'#777777', route:'#ff3508', mapStyle:'dark', tiles:['#4b4b4b','#ff3508','#4b4b4b','#090909'] },
+  { id:'moonraker', name:'Moonraker', primary:'#101e30', secondary:'#3b5572', background:'#f7f7f7', map:'#8297a8', route:'#3b5572', mapStyle:'minimal', tiles:['#101e30','#8297a8','#3b5572','#f7f7f7'] },
+  { id:'nightlife', name:'Nightlife', primary:'#003044', secondary:'#ef3d0b', background:'#086987', map:'#0a514d', route:'#ef3d0b', mapStyle:'dark', tiles:['#003044','#0a514d','#086987','#ef3d0b'] },
+  { id:'daybreak', name:'Daybreak', primary:'#283139', secondary:'#ff3210', background:'#ffffff', map:'#79d6f3', route:'#ff3210', mapStyle:'minimal', tiles:['#79d6f3','#d5d5d5','#98dda9','#ff3210'] },
+  { id:'electric', name:'Electric', primary:'#121c78', secondary:'#ff3210', background:'#ffffff', map:'#4554d2', route:'#ff3210', mapStyle:'dark', tiles:['#121c78','#ff3210','#4554d2','#ffffff'] }
+]
 
 const labelOptions: { key: LabelKey; name: string }[] = [
   ['distance','Distância'],['time','Tempo'],['pace','Pace médio'],['date','Data'],['location','Cidade / local'],['elevation','Elevação'],['heartRate','FC média'],['activityName','Nome da atividade']
@@ -10,6 +21,10 @@ interface StravaState { configured: boolean; connected: boolean; loading: boolea
 
 export function EditorPanel({ config, update, activity, setActivity, activityOptions, strava, connect, disconnect, reload }: { config: PosterConfig; update: <K extends keyof PosterConfig>(key: K, value: PosterConfig[K]) => void; activity: Activity; setActivity: (a: Activity) => void; activityOptions: Activity[]; strava: StravaState; connect: () => void; disconnect: () => void; reload: () => void }) {
   const toggleLabel = (key: LabelKey) => update('labels', config.labels.includes(key) ? config.labels.filter(x => x !== key) : [...config.labels, key])
+  const selectTheme = (id: ThemeId) => {
+    const theme = themes.find(item => item.id === id)!
+    update('theme', id); update('primaryTextColor', theme.primary); update('secondaryTextColor', theme.secondary); update('paperColor', theme.background); update('mapColor', theme.map); update('routeColor', theme.route); update('mapStyle', theme.mapStyle)
+  }
   return <aside className="editor">
     <div className="editor-heading"><span className="eyebrow">ESTÚDIO</span><h1>Seu percurso.<br/>Sua história.</h1><p>Transforme cada quilômetro em uma peça para guardar.</p></div>
     <section><div className="section-row"><h2>Strava</h2>{strava.connected && <span className="connected-dot">CONECTADO</span>}</div>
@@ -19,9 +34,10 @@ export function EditorPanel({ config, update, activity, setActivity, activityOpt
     </section>
     <section><h2>Atividade</h2><label>Corrida selecionada<div className="select-wrap"><select value={activity.id} disabled={!activityOptions.length} onChange={e => setActivity(activityOptions.find(a => a.id === e.target.value) || activityOptions[0])}>{!activityOptions.length && <option value="">Nenhuma atividade carregada</option>}{activityOptions.map(a => <option value={a.id} key={a.id}>{a.name} · {a.distance}</option>)}</select><ChevronDown size={16}/></div></label></section>
     <section><h2>Formato</h2><div className="segmented"><button className={config.orientation==='portrait'?'active':''} onClick={()=>update('orientation','portrait')}>Portrait</button><button className={config.orientation==='landscape'?'active':''} onClick={()=>update('orientation','landscape')}>Landscape</button></div></section>
+    <section><h2>Tema</h2><p className="theme-note">Escolha uma paleta para o pôster.</p><div className="theme-options">{themes.map(theme=><button key={theme.id} className={`theme-card ${config.theme===theme.id?'selected':''}`} onClick={()=>selectTheme(theme.id)}><span className="theme-swatch">{theme.tiles.map((color,index)=><i key={index} style={{background:color}}/>)}</span><strong>{theme.name}</strong>{config.theme===theme.id&&<span className="theme-details"><i style={{background:theme.primary}}/>Texto principal<i style={{background:theme.secondary}}/>Texto secundário<i style={{background:theme.background}}/>Fundo</span>}</button>)}</div></section>
     <section><h2>Conteúdo</h2><label>Título<input value={config.title} maxLength={32} onChange={e=>update('title',e.target.value.toUpperCase())}/></label><label>Subtítulo<input value={config.subtitle} maxLength={42} onChange={e=>update('subtitle',e.target.value.toUpperCase())}/></label><div className="two-col"><label>Fonte<select value={config.font} onChange={e=>update('font',e.target.value as PosterConfig['font'])}><option value="sans">Moderna</option><option value="serif">Editorial</option><option value="mono">Técnica</option></select></label><label>Alinhamento<select value={config.align} onChange={e=>update('align',e.target.value as PosterConfig['align'])}><option value="center">Centro</option><option value="left">Esquerda</option></select></label></div></section>
-    <section><h2>Mapa</h2><label>Estilo<select value={config.mapStyle} onChange={e=>update('mapStyle',e.target.value as PosterConfig['mapStyle'])}><option value="minimal">Minimalista</option><option value="streets">Ruas</option><option value="topographic">Topográfico</option><option value="dark">Noturno</option></select></label><div className="colors"><label>Rota<input type="color" value={config.routeColor} onChange={e=>update('routeColor',e.target.value)}/></label><label>Mapa<input type="color" value={config.mapColor} onChange={e=>update('mapColor',e.target.value)}/></label></div><label>Espessura da rota <span>{config.routeWidth}</span><input type="range" min="3" max="14" value={config.routeWidth} onChange={e=>update('routeWidth',Number(e.target.value))}/></label></section>
-    <section><div className="section-row"><h2>Dados</h2><label className="switch"><input type="checkbox" checked={config.showLabels} onChange={e=>update('showLabels',e.target.checked)}/><span/></label></div><div className="chips">{labelOptions.map(item=><button key={item.key} disabled={!config.showLabels} className={config.labels.includes(item.key)?'selected':''} onClick={()=>toggleLabel(item.key)}>{item.name}</button>)}</div><label>Espaçamento<select value={config.spacing} onChange={e=>update('spacing',e.target.value as PosterConfig['spacing'])}><option value="compact">Compacto</option><option value="balanced">Equilibrado</option><option value="airy">Arejado</option></select></label></section>
+    <section><div className="section-row"><h2>Gráfico de elevação</h2><label className="switch"><input type="checkbox" checked={config.showElevation} onChange={e=>update('showElevation',e.target.checked)}/><span/></label></div></section>
+    <section><div className="section-row"><h2>Dados</h2><label className="switch"><input type="checkbox" checked={config.showLabels} onChange={e=>update('showLabels',e.target.checked)}/><span/></label></div><div className="chips">{labelOptions.map(item=><button key={item.key} disabled={!config.showLabels} className={config.labels.includes(item.key)?'selected':''} onClick={()=>toggleLabel(item.key)}>{item.name}</button>)}</div></section>
     <section><h2>Moldura</h2><div className="frame-options">{([['none','Sem'],['wood','Madeira'],['white','Branca'],['black','Preta']] as const).map(([value,name])=><button key={value} className={config.frame===value?'selected':''} onClick={()=>update('frame',value)}><i className={`frame-swatch ${value}`}/>{name}</button>)}</div></section>
   </aside>
 }

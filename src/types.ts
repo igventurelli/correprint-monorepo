@@ -2,6 +2,7 @@ export type Orientation = 'portrait' | 'landscape'
 export type FrameStyle = 'none' | 'wood' | 'white' | 'black'
 export type MapStyle = 'minimal' | 'streets' | 'topographic' | 'dark'
 export type LabelKey = 'distance' | 'time' | 'pace' | 'date' | 'location' | 'elevation' | 'heartRate' | 'activityName'
+export type ThemeId = 'ranch' | 'classic' | 'inklines' | 'copper' | 'moonraker' | 'nightlife' | 'daybreak' | 'electric'
 
 export interface Activity {
   id: string
@@ -15,18 +16,23 @@ export interface Activity {
   heartRate?: string
   route: string
   mapPolyline?: string
+  elevationProfile?: number[]
 }
 
 export interface PosterConfig {
+  theme: ThemeId
   orientation: Orientation
   frame: FrameStyle
   mapStyle: MapStyle
   mapCenter?: [number, number]
   mapZoom?: number
   paperColor: string
+  primaryTextColor: string
+  secondaryTextColor: string
   mapColor: string
   routeColor: string
   routeWidth: number
+  showElevation: boolean
   showLabels: boolean
   labels: LabelKey[]
   title: string

@@ -64,9 +64,7 @@ async function accessToken() {
 
 async function stravaFetch(path) {
   const token = await accessToken()
-  console.log('token: ', token)
   const response = await fetch(`https://www.strava.com/api/v3${path}`, { headers: { authorization: `Bearer ${token}` } })
-  console.log('>>> response: ', response)
   if (!response.ok) {
     const body = await response.json().catch(() => ({}))
     throw Object.assign(new Error(body.message || `Strava respondeu ${response.status}`), { status: response.status })
@@ -118,16 +116,23 @@ function normalizeActivity(activity) {
 }
 
 const mapboxStyles = { minimal:'light-v11', streets:'streets-v12', topographic:'outdoors-v12', dark:'dark-v11' }
+function themeStyles() {
+  try {
+    const styles = JSON.parse(process.env.MAPBOX_THEME_STYLES || '{}')
+    return Object.fromEntries(Object.entries(styles).filter(([,value]) => /^[\w.-]+\/[\w-]+$/.test(String(value))))
+  } catch { return {} }
+}
 
 app.get('/api/maps/config', (_req, res) => {
   const token = process.env.MAPBOX_ACCESS_TOKEN || ''
-  res.json({ configured: Boolean(token), accessToken: token.startsWith('pk.') ? token : '' })
+  const custom = Object.fromEntries(Object.entries(themeStyles()).map(([theme,value]) => [theme, `mapbox://styles/${value}`]))
+  res.json({ configured: Boolean(token), accessToken: token.startsWith('pk.') ? token : '', themeStyles: custom })
 })
 
 app.post('/api/maps/static', async (req, res, next) => {
   try {
     if (!process.env.MAPBOX_ACCESS_TOKEN) return res.status(503).json({ error: 'Configure MAPBOX_ACCESS_TOKEN no arquivo .env' })
-    const { polyline, style = 'minimal', routeColor = '#ee5538', routeWidth = 7, mapAspect, mapCenter, mapZoom } = req.body || {}
+    const { polyline, style = 'minimal', theme, routeColor = '#ee5538', routeWidth = 7, mapAspect, mapCenter, mapZoom } = req.body || {}
     if (polyline && typeof polyline !== 'string') return res.status(400).json({ error: 'Polyline da atividade inválida' })
     if (polyline?.length > 7000) return res.status(400).json({ error: 'Rota longa demais para o mapa estático' })
     const color = String(routeColor).replace('#','').replace(/[^0-9a-f]/gi,'').slice(0,6) || 'ee5538'
@@ -137,12 +142,13 @@ app.post('/api/maps/static', async (req, res, next) => {
     const imageHeight = aspect >= 1 ? Math.round(1280 / aspect) : 1280
     const dimensions = `${imageWidth}x${imageHeight}`
     const overlay = polyline ? `path-${width}+${color}-1(${encodeURIComponent(polyline)})` : ''
-    const styleId = mapboxStyles[style] || mapboxStyles.minimal
+    const customStyle = themeStyles()[theme]
+    const [styleOwner, styleId] = customStyle ? customStyle.split('/') : ['mapbox', mapboxStyles[style] || mapboxStyles.minimal]
     const hasCamera = Array.isArray(mapCenter) && mapCenter.length === 2 && Number.isFinite(Number(mapZoom))
     const camera = hasCamera ? `${Number(mapCenter[0]).toFixed(6)},${Number(mapCenter[1]).toFixed(6)},${Number(mapZoom).toFixed(2)}` : 'auto'
     const padding = hasCamera ? '' : '&padding=70'
     const overlayPath = overlay ? `${overlay}/` : ''
-    const url = `https://api.mapbox.com/styles/v1/mapbox/${styleId}/static/${overlayPath}${camera}/${dimensions}@2x?access_token=${encodeURIComponent(process.env.MAPBOX_ACCESS_TOKEN)}${padding}`
+    const url = `https://api.mapbox.com/styles/v1/${styleOwner}/${styleId}/static/${overlayPath}${camera}/${dimensions}@2x?access_token=${encodeURIComponent(process.env.MAPBOX_ACCESS_TOKEN)}${padding}`
     const response = await fetch(url)
     if (!response.ok) {
       const message = await response.text()
@@ -180,7 +186,20 @@ app.get('/api/strava/callback', async (req, res) => {
 app.get('/api/strava/activities', async (req, res, next) => {
   try {
     const activities = await stravaFetch('/athlete/activities?page=1&per_page=30')
-    res.json(activities.filter(a => ['Run','TrailRun','VirtualRun'].includes(a.sport_type || a.type)).map(normalizeActivity))
+    res.json(activities
+      .filter(activity => ['Run','TrailRun','VirtualRun'].includes(activity.sport_type || activity.type))
+      .filter(activity => Boolean(activity.map?.summary_polyline || activity.map?.polyline))
+      .map(normalizeActivity))
+  } catch (error) { next(error) }
+})
+
+app.get('/api/strava/activities/:id/elevation', async (req, res, next) => {
+  try {
+    if (!/^\d+$/.test(req.params.id)) return res.status(400).json({ error:'ID de atividade inválido' })
+    const streams = await stravaFetch(`/activities/${req.params.id}/streams?keys=altitude&key_by_type=true`)
+    const values = Array.isArray(streams?.altitude?.data) ? streams.altitude.data : []
+    const limit = 100, step = Math.max(1, Math.ceil(values.length/limit))
+    res.json({ elevationProfile: values.filter((_,index)=>index%step===0).slice(0,limit) })
   } catch (error) { next(error) }
 })
 
