@@ -1,8 +1,8 @@
 export type Orientation = 'portrait' | 'landscape'
 export type FrameStyle = 'none' | 'wood' | 'white' | 'black'
-export type MapStyle = 'minimal' | 'streets' | 'topographic' | 'dark'
+export type MapStyle = 'minimal' | 'streets' | 'topographic' | 'dark' | 'satellite'
 export type LabelKey = 'distance' | 'time' | 'pace' | 'date' | 'location' | 'elevation' | 'heartRate' | 'activityName'
-export type ThemeId = 'ranch' | 'classic' | 'inklines' | 'copper' | 'moonraker' | 'nightlife' | 'daybreak' | 'electric'
+export type ThemeId = 'ranch' | 'classic' | 'inklines' | 'copper' | 'moonraker' | 'nightlife' | 'daybreak' | 'electric' | 'streets' | 'mountains' | 'satellite'
 
 export interface Activity {
   id: string
@@ -37,7 +37,6 @@ export interface PosterConfig {
   labels: LabelKey[]
   title: string
   subtitle: string
-  font: 'sans' | 'serif' | 'mono'
-  align: 'left' | 'center'
+  font: 'sans' | 'serif' | 'mono' | 'helvetica'
   spacing: 'compact' | 'balanced' | 'airy'
 }

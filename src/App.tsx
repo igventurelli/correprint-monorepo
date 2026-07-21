@@ -8,6 +8,10 @@ import { exportPoster } from './export/exportPoster'
 import { apiFetch, apiUrl } from './lib/api'
 
 const blankActivity: Activity = { id:'', name:'', location:'', date:'', distance:'—', time:'—', pace:'—', elevation:'—', route:'' }
+const activityContent = (item: Activity) => ({
+  title: (item.name || 'Sua corrida').slice(0, 32),
+  subtitle: ([item.location, item.date].filter(Boolean).join(' · ') || 'São Paulo · Brasil').slice(0, 42)
+})
 
 export default function App() {
   const { config, update } = usePoster()
@@ -29,7 +33,7 @@ export default function App() {
       const response = await apiFetch('/api/strava/activities')
       const body = await response.json()
       if (!response.ok) throw new Error(body.error || 'Não foi possível importar as atividades')
-      if (body.length) { const first=await withElevation(body[0]); setActivityOptions(body.map((item:Activity)=>item.id===first.id?first:item)); setActivity(first); update('mapCenter',undefined); update('mapZoom',undefined) }
+      if (body.length) { const first=await withElevation(body[0]); const content=activityContent(first); setActivityOptions(body.map((item:Activity)=>item.id===first.id?first:item)); setActivity(first); update('title',content.title); update('subtitle',content.subtitle); update('mapCenter',undefined); update('mapZoom',undefined) }
       setStrava(current => ({ ...current, connected:true, loading: false }))
       return true
     } catch (error) {
@@ -43,11 +47,15 @@ export default function App() {
     initializedRef.current = true
     const initialize = async () => {
       try {
-        const loaded = await loadActivities()
         const response = await apiFetch('/api/strava/status')
         const status = await response.json()
         const athlete = status.athlete ? [status.athlete.firstname, status.athlete.lastname].filter(Boolean).join(' ') : undefined
-        setStrava({ configured: status.configured, connected: status.connected || loaded, athlete, loading:false })
+        if (status.connected) {
+          setStrava({ configured: status.configured, connected: true, athlete, loading: true })
+          await loadActivities()
+        } else {
+          setStrava({ configured: status.configured, connected: false, athlete, loading: false })
+        }
       } catch (error) {
         setStrava({ configured: true, connected: false, loading: false, error: error instanceof Error ? error.message : 'O servidor da integração não está disponível' })
       }
@@ -58,7 +66,7 @@ export default function App() {
     await apiFetch('/api/strava/logout', { method: 'POST' })
     setActivityOptions([]); setActivity(blankActivity); update('mapCenter',[-46.6333,-23.5505]); update('mapZoom',11); setStrava(current => ({ ...current, connected: false, athlete: undefined }))
   }
-  const selectActivity = async (item:Activity) => { setActivity(item); update('mapCenter',undefined); update('mapZoom',undefined); const enriched=await withElevation(item); setActivity(enriched); setActivityOptions(current=>current.map(candidate=>candidate.id===enriched.id?enriched:candidate)) }
+  const selectActivity = async (item:Activity) => { const content=activityContent(item); setActivity(item); update('title',content.title); update('subtitle',content.subtitle); update('mapCenter',undefined); update('mapZoom',undefined); const enriched=await withElevation(item); setActivity(enriched); setActivityOptions(current=>current.map(candidate=>candidate.id===enriched.id?enriched:candidate)) }
   const handleExport = async () => { if (!svgRef.current || exporting) return; setExporting(true); try { await exportPoster(svgRef.current, config.orientation) } finally { setExporting(false) } }
   return <div className="app-shell">
     <header><a className="brand" href="#"><span>CORRE</span>PRINT</a><div className="header-actions"><span className="export-detail">A3 · 300 DPI</span><button className="export-button" onClick={handleExport}><Download size={17}/>{exporting?'Gerando…':'Exportar PNG'}</button><button className="menu-button" aria-label="Abrir editor" onClick={()=>setEditorOpen(!editorOpen)}>{editorOpen?<X/>:<Menu/>}</button></div></header>

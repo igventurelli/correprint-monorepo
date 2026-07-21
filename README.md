@@ -31,7 +31,7 @@ O secret e os tokens permanecem somente no backend. Nesta primeira versão há u
 Scopes solicitados: `read` e `activity:read_all`, necessários para listar também atividades privadas do próprio atleta.
 # Temas de mapa Mapbox
 
-O mapa interativo é recolorido automaticamente para acompanhar o tema escolhido. Para que a imagem estática e o PNG exportado usem exatamente a mesma paleta, crie os oito estilos na sua conta Mapbox.
+O mapa interativo é recolorido automaticamente para acompanhar o tema escolhido. Para que a imagem estática e o PNG exportado usem exatamente a mesma paleta, crie os estilos na sua conta Mapbox.
 
 1. Crie um token secreto em **Mapbox → Account → Access tokens** com os escopos `styles:read` e `styles:write`. Não use esse token no frontend nem o salve no Git.
 2. Exporte os JSONs a partir do estilo-base oficial:
@@ -40,7 +40,7 @@ O mapa interativo é recolorido automaticamente para acompanhar o tema escolhido
    MAPBOX_STYLE_TOKEN=SEU_TOKEN npm run mapbox:themes -- export
    ```
 
-3. Importe os arquivos de `mapbox-styles/` manualmente no Mapbox Studio (**New style → Upload**) ou crie todos automaticamente:
+3. Importe os arquivos de `mapbox-styles/` manualmente no Mapbox Studio (**New style → Upload**) ou crie todos automaticamente. Os presets Streets, Mountains e Satellite usam, respectivamente, os estilos-base Streets, Outdoors e Satellite Streets:
 
    ```bash
    MAPBOX_USERNAME=SEU_USUARIO MAPBOX_STYLE_TOKEN=SEU_TOKEN npm run mapbox:themes -- upload

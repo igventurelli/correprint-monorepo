@@ -20,11 +20,11 @@ function elevationPath(values:number[]|undefined,width:number,height:number){
 export const PosterDocument=forwardRef<SVGSVGElement,{config:PosterConfig;activity:Activity;mapImage?:string}>(({config,activity,mapImage},ref)=>{
   const layout=getPosterLayout(config),{width:w,height:h,portrait,frame,edge,map,profile,titleY,statsY,statsRowGap}=layout
   const selected=config.showLabels?config.labels.filter(key=>key!=='heartRate'||activity.heartRate):[]
-  const font=config.font==='serif'?'Georgia, serif':config.font==='mono'?'Courier New, monospace':'Arial, Helvetica, sans-serif'
+  const font=config.font==='serif'?'Georgia, serif':config.font==='mono'?'Courier New, monospace':config.font==='helvetica'?'Helvetica Neue, Helvetica, Arial, sans-serif':'Arial, Helvetica, sans-serif'
   const red=config.secondaryTextColor,ink=config.primaryTextColor,frameFill={wood:'#caa77b',white:'#f8f8f5',black:'#181818',none:'none'}[config.frame]
-  const title=config.title||activity.name.toUpperCase()||'SUA CORRIDA'
-  const subtitle=config.subtitle||[activity.location,activity.date].filter(Boolean).join(' · ').toUpperCase()||'SÃO PAULO · BRASIL'
-  const textX=config.align==='center'?w/2:edge,textAnchor=config.align==='center'?'middle':'start'
+  const title=config.title||activity.name||'Sua corrida'
+  const subtitle=config.subtitle||[activity.location,activity.date].filter(Boolean).join(' · ')||'São Paulo · Brasil'
+  const textX=w/2,textAnchor='middle'
   const profileShape=elevationPath(activity.elevationProfile,profile.width,profile.height)
   return <svg ref={ref} xmlns="http://www.w3.org/2000/svg" viewBox={`0 0 ${w} ${h}`} width={w} height={h} role="img" aria-label="Prévia do pôster CorrePrint">
     <rect width={w} height={h} fill={frameFill}/>
@@ -39,7 +39,7 @@ export const PosterDocument=forwardRef<SVGSVGElement,{config:PosterConfig;activi
       {profileShape?<path d={profileShape}/>:<path d={`M0 ${profile.height-1} H${profile.width}`} stroke={ink} strokeWidth="3"/>}
     </g>}
     <g fontFamily={font}>
-      <text x={textX} y={titleY} textAnchor={textAnchor} fill={red} fontSize={portrait?38:34} fontWeight="900" letterSpacing={portrait?3.5:3}>{title}</text>
+      <text x={textX} y={titleY} textAnchor={textAnchor} fill={red} fontSize={portrait?38:34} fontWeight="900" letterSpacing={portrait ? .45 : .35}>{title}</text>
       <text x={textX} y={titleY+31} textAnchor={textAnchor} fill={ink} fontSize="13" letterSpacing="2.2">{subtitle}</text>
       <line x1={edge+w*.18} x2={w-edge-w*.18} y1={titleY+49} y2={titleY+49} stroke={red} strokeWidth="1.5"/>
       {selected.length>0&&<g transform={`translate(${edge} ${statsY})`}>{selected.map((key,index)=>{const cols=Math.min(selected.length,4),row=Math.floor(index/cols),col=index%cols,cellW=(w-edge*2)/cols;return <g key={key} transform={`translate(${col*cellW} ${row*statsRowGap})`}><text x={cellW/2} textAnchor="middle" fill={red} fontSize={portrait?20:18} fontWeight="800" letterSpacing="1">{activityValue(activity,key)}</text><text x={cellW/2} y="19" textAnchor="middle" fill={ink} fontSize="8" letterSpacing="1.4">{labelNames[key]}</text></g>})}</g>}

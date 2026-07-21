@@ -115,7 +115,7 @@ function normalizeActivity(activity) {
   }
 }
 
-const mapboxStyles = { minimal:'light-v11', streets:'streets-v12', topographic:'outdoors-v12', dark:'dark-v11' }
+const mapboxStyles = { minimal:'light-v11', streets:'streets-v12', topographic:'outdoors-v12', dark:'dark-v11', satellite:'satellite-streets-v12' }
 function themeStyles() {
   try {
     const styles = JSON.parse(process.env.MAPBOX_THEME_STYLES || '{}')

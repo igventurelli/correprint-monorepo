@@ -9,7 +9,10 @@ const palettes = {
   moonraker:{name:'CorrePrint — Moonraker',background:'#f7f7f7',land:'#dce3e8',water:'#8297a8',road:'#3b5572',label:'#101e30'},
   nightlife:{name:'CorrePrint — Nightlife',background:'#003044',land:'#07434b',water:'#086987',road:'#0a7778',label:'#e8f4ed'},
   daybreak:{name:'CorrePrint — Daybreak',background:'#ffffff',land:'#e9f7ed',water:'#79d6f3',road:'#98dda9',label:'#283139'},
-  electric:{name:'CorrePrint — Electric',background:'#11175e',land:'#202a91',water:'#4554d2',road:'#7781ee',label:'#ffffff'}
+  electric:{name:'CorrePrint — Electric',base:'light-v11',background:'#11175e',land:'#202a91',water:'#4554d2',road:'#7781ee',label:'#ffffff'},
+  streets:{name:'CorrePrint — Streets',base:'streets-v12',background:'#f4f1ea',land:'#eeeae1',water:'#8eb8d8',road:'#ffffff',label:'#0b0b0b'},
+  mountains:{name:'CorrePrint — Mountains',base:'outdoors-v12',background:'#d9d2b6',land:'#d8ddc5',water:'#8fb1b3',road:'#9b8c72',label:'#24352a'},
+  satellite:{name:'CorrePrint — Satellite',base:'satellite-streets-v12',background:'#111713',land:'#31513d',water:'#172b35',road:'#d7d2bd',label:'#ffffff'}
 }
 
 const command = process.argv[2] || 'export'
@@ -39,12 +42,18 @@ function recolor(base, palette) {
 }
 
 async function exportThemes() {
-  const response = await fetch(`https://api.mapbox.com/styles/v1/mapbox/light-v11?access_token=${encodeURIComponent(token)}`)
-  if (!response.ok) throw new Error(`Não foi possível baixar o estilo-base: ${response.status} ${await response.text()}`)
-  const base = await response.json()
   await mkdir(outputDir, { recursive: true })
-  for (const [id, palette] of Object.entries(palettes)) await writeFile(resolve(outputDir, `${id}.json`), `${JSON.stringify(recolor(base, palette), null, 2)}\n`)
-  console.log(`8 arquivos criados em ${outputDir}`)
+  const bases = new Map()
+  for (const [id, palette] of Object.entries(palettes)) {
+    const baseId = palette.base || 'light-v11'
+    if (!bases.has(baseId)) {
+      const response = await fetch(`https://api.mapbox.com/styles/v1/mapbox/${baseId}?access_token=${encodeURIComponent(token)}`)
+      if (!response.ok) throw new Error(`Não foi possível baixar ${baseId}: ${response.status} ${await response.text()}`)
+      bases.set(baseId, await response.json())
+    }
+    await writeFile(resolve(outputDir, `${id}.json`), `${JSON.stringify(recolor(bases.get(baseId), palette), null, 2)}\n`)
+  }
+  console.log(`${Object.keys(palettes).length} arquivos criados em ${outputDir}`)
 }
 
 async function uploadThemes() {

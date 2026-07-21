@@ -5,7 +5,8 @@ import type { MapStyle, ThemeId } from '../types'
 
 const styles: Record<MapStyle, string> = {
   minimal: 'mapbox://styles/mapbox/light-v11', streets: 'mapbox://styles/mapbox/streets-v12',
-  topographic: 'mapbox://styles/mapbox/outdoors-v12', dark: 'mapbox://styles/mapbox/dark-v11'
+  topographic: 'mapbox://styles/mapbox/outdoors-v12', dark: 'mapbox://styles/mapbox/dark-v11',
+  satellite: 'mapbox://styles/mapbox/satellite-streets-v12'
 }
 
 const palettes: Record<ThemeId, { background:string; land:string; water:string; road:string; label:string }> = {
@@ -16,7 +17,10 @@ const palettes: Record<ThemeId, { background:string; land:string; water:string; 
   moonraker:{background:'#f7f7f7',land:'#dce3e8',water:'#8297a8',road:'#3b5572',label:'#101e30'},
   nightlife:{background:'#003044',land:'#07434b',water:'#086987',road:'#0a7778',label:'#e8f4ed'},
   daybreak:{background:'#ffffff',land:'#e9f7ed',water:'#79d6f3',road:'#98dda9',label:'#283139'},
-  electric:{background:'#11175e',land:'#202a91',water:'#4554d2',road:'#7781ee',label:'#ffffff'}
+  electric:{background:'#11175e',land:'#202a91',water:'#4554d2',road:'#7781ee',label:'#ffffff'},
+  streets:{background:'#f4f1ea',land:'#eeeae1',water:'#8eb8d8',road:'#ffffff',label:'#0b0b0b'},
+  mountains:{background:'#d9d2b6',land:'#d8ddc5',water:'#8fb1b3',road:'#9b8c72',label:'#24352a'},
+  satellite:{background:'#111713',land:'#31513d',water:'#172b35',road:'#d7d2bd',label:'#ffffff'}
 }
 
 function decodePolyline(encoded: string) {
